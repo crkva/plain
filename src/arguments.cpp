@@ -24,6 +24,10 @@ Arguments Arguments::parse(const QStringList &arguments) {
                 result.version = true;
                 continue;
             }
+            if (argument == "--tui") {
+                result.tui = true;
+                continue;
+            }
             if (const auto match = lineOption.match(argument); match.hasMatch()) {
                 result.line = match.captured(1).toInt();
                 continue;

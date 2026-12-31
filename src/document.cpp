@@ -1,6 +1,7 @@
 #include "document.h"
 
 #include "highlighter.h"
+#include "language.h"
 
 #include <QCryptographicHash>
 #include <QDir>
@@ -277,7 +278,11 @@ QString Document::fileName() const {
 }
 
 QString Document::commentPrefix() const {
-    return Highlighter::commentPrefix(m_language);
+    return Language::named(m_language).comment;
+}
+
+QStringList Document::commentPrefixes(const QList<QTextBlock> &lines) const {
+    return m_highlighter ? m_highlighter->commentPrefixes(lines) : QStringList(lines.size(), commentPrefix());
 }
 
 bool Document::modified() const {
@@ -459,7 +464,7 @@ bool Document::load(bool reload) {
         forgetDisk();
         m_bom = m_crlf = false;
         setText({}, false);
-        m_indentUnit = Highlighter::defaultIndent(m_language);
+        m_indentUnit = Language::named(m_language).indent;
         // A new file in a folder the user can't write opens read-only too.
         m_locked = !writable(QFileInfo(target).absolutePath());
         m_editable = !m_locked;
@@ -492,7 +497,7 @@ bool Document::load(bool reload) {
     m_crlf = decoded.crlf;
     setText(decoded.text, reload);
     const QString indent = detectIndent(decoded.text);
-    m_indentUnit = indent.isEmpty() ? Highlighter::defaultIndent(m_language) : indent;
+    m_indentUnit = indent.isEmpty() ? Language::named(m_language).indent : indent;
     // A file the user can't write opens read-only, saying so, rather than
     // letting them type changes the save will refuse.
     m_locked = !writable(m_target);
@@ -509,7 +514,7 @@ bool Document::load(bool reload) {
 }
 
 void Document::setLanguageFor(const QString &path, const QString &firstLine, bool recolor) {
-    m_language = Highlighter::languageFor(path, firstLine);
+    m_language = Language::of(path, firstLine);
     if (m_highlighter)
         m_highlighter->setLanguage(m_language, recolor);
 }

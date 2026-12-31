@@ -3,7 +3,7 @@
 #include <QString>
 #include <QStringList>
 
-// `plain [+LINE] [--] [FILE | FOLDER]`. A folder opens in the sidebar.
+// `plain [--tui] [+LINE] [--] [FILE | FOLDER]`. A folder opens in the sidebar.
 // Everything after `--` is a literal filename, which is how
 // omarchy-launch-editor passes paths. Before it, file:// URIs (xdg-open)
 // become paths and other schemes are refused. More than one file is an error
@@ -11,6 +11,8 @@
 struct Arguments {
     QString path;
     int line = 0;
+    // In the terminal, with a display there too.
+    bool tui = false;
     bool help = false;
     bool version = false;
     QString error;

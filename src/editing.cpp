@@ -48,20 +48,28 @@ QTextDocument *Editing::document() const {
     return m_document ? m_document->textDocument() : nullptr;
 }
 
-// CSS comments don't nest, so a */ inside a line being commented would end
+// What ends a comment that has to end. CSS has no other kind, and neither do
+// HTML and Markdown, nor the text between JSX's tags.
+static QString commentEnd(const QString &prefix) {
+    return prefix == "/*" ? "*/" : prefix == "{/*" ? "*/}" : prefix == "<!--" ? "-->" : QString();
+}
+
+// These comments don't nest, so a */ inside a line being commented would end
 // the comment there. Each * followed by backslashes and a / gets one more
 // backslash while commented (*/ becomes *\/, *\/ becomes *\\/) and loses
-// one when uncommented, so nothing that was there is ever lost.
+// one when uncommented, so nothing that was there is ever lost. The same goes
+// for --> (--\>).
 static const QRegularExpression Closing(QStringLiteral(R"(\*(\\*)/)"));
+static const QRegularExpression MarkupClosing(QStringLiteral(R"(--(\\*)>)"));
 
 // Adds (or with `remove`, takes away) that backslash in a line's text from
 // `from` to `to`, last first, so earlier positions stay put.
-static void escapeClosings(QTextCursor &cursor, int block, const QString &text, int from, int to, bool remove) {
+static void escapeClosings(const QString &prefix, QTextCursor &cursor, int block, const QString &text, int from, int to, bool remove) {
     QList<int> at;
-    for (auto matches = Closing.globalMatch(text.left(to)); matches.hasNext();) {
+    for (auto matches = (prefix == "<!--" ? MarkupClosing : Closing).globalMatch(text.left(to)); matches.hasNext();) {
         const auto match = matches.next();
         if (match.capturedStart() >= from && (!remove || match.capturedLength(1) > 0))
-            at.prepend(match.capturedStart() + 1);
+            at.prepend(match.capturedStart(1));
     }
     for (int position : at) {
         cursor.setPosition(block + position);
@@ -76,22 +84,31 @@ static void escapeClosings(QTextCursor &cursor, int block, const QString &text, 
 
 void Editing::toggleComment(int start, int end) {
     QTextDocument *doc = document();
-    const QString prefix = m_document ? m_document->commentPrefix() : QString();
-    if (!doc || prefix.isEmpty())
+    if (!doc)
         return;
-    // CSS has only block comments, so each line is wrapped: /* line */.
-    const QString suffix = prefix == "/*" ? " */" : QString();
-
-    QList<QTextBlock> lines;
+    QList<QTextBlock> touched;
     for (const QTextBlock &block : touchedBlocks(doc, start, end))
         if (!block.text().trimmed().isEmpty())
-            lines << block;
+            touched << block;
+    // Each with the comments of what it's in: a script in a page has its own.
+    // Where comments have to end, the line is wrapped: /* line */.
+    struct Line {
+        QTextBlock block;
+        QString prefix, close, suffix;
+    };
+    QList<Line> lines;
+    const QStringList prefixes = m_document->commentPrefixes(touched);
+    for (int i = 0; i < touched.size(); ++i) {
+        const QString close = commentEnd(prefixes.at(i));
+        if (!prefixes.at(i).isEmpty())
+            lines.append({touched.at(i), prefixes.at(i), close, close.isEmpty() ? QString() : ' ' + close});
+    }
     if (lines.isEmpty())
         return;
 
     bool allCommented = true;
     int column = INT_MAX;
-    for (const QTextBlock &block : lines) {
+    for (const auto &[block, prefix, close, suffix] : lines) {
         const QString text = block.text();
         const int indent = leadingWhitespace(text);
         column = qMin(column, indent);
@@ -102,14 +119,14 @@ void Editing::toggleComment(int start, int end) {
             allCommented = false;
         } else if (!suffix.isEmpty()) {
             const int last = trimmedEnd(text);
-            if (text.indexOf(QStringLiteral("*/"), indent + prefix.size()) != last - 2)
+            if (text.indexOf(close, indent + prefix.size()) != last - close.size())
                 allCommented = false;
         }
     }
 
     QTextCursor cursor(doc);
     cursor.beginEditBlock();
-    for (const QTextBlock &block : lines) {
+    for (const auto &[block, prefix, close, suffix] : lines) {
         const QString text = block.text();
         if (allCommented) {
             const int at = leadingWhitespace(text);
@@ -120,12 +137,12 @@ void Editing::toggleComment(int start, int end) {
                 const int last = trimmedEnd(text);
                 const int cut = last - (at + length) >= suffix.size()
                                 && QStringView(text).left(last).endsWith(suffix)
-                                ? int(suffix.size()) : 2;
+                                ? int(suffix.size()) : int(close.size());
                 cursor.setPosition(block.position() + last - cut);
                 cursor.setPosition(block.position() + last, QTextCursor::KeepAnchor);
                 cursor.removeSelectedText();
                 // The closings inside it, escaped when it was commented.
-                escapeClosings(cursor, block.position(), text, at + length, last - cut, true);
+                escapeClosings(prefix, cursor, block.position(), text, at + length, last - cut, true);
             }
             cursor.setPosition(block.position() + at);
             cursor.setPosition(block.position() + at + length, QTextCursor::KeepAnchor);
@@ -134,7 +151,7 @@ void Editing::toggleComment(int start, int end) {
             if (!suffix.isEmpty()) {
                 cursor.setPosition(block.position() + text.size());
                 cursor.insertText(suffix);
-                escapeClosings(cursor, block.position(), text, column, int(text.size()), false);
+                escapeClosings(prefix, cursor, block.position(), text, column, int(text.size()), false);
             }
             cursor.setPosition(block.position() + column);
             cursor.insertText(prefix + " ");

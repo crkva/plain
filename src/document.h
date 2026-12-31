@@ -75,6 +75,8 @@ public:
     QString fileName() const;
     QString language() const { return m_language; }
     QString commentPrefix() const;
+    // What a line is in can have comments of its own, as a script in a page.
+    QStringList commentPrefixes(const QList<QTextBlock> &lines) const;
     QString lineEnding() const { return m_crlf ? "CRLF" : "LF"; }
     QString indentUnit() const { return m_indentUnit; }
     bool modified() const;
@@ -88,7 +90,7 @@ public:
     // the visible lines of a long text: loaded behind its back, every
     // keystroke in a 10,000-line file redrew all of it (57 ms instead of 1).
     Q_INVOKABLE void attach(QQuickItem *textEdit);
-    // Tests without a TextEdit hand over a bare document.
+    // A terminal has no TextEdit, only a document; nor do some tests.
     void attachDocument(QTextDocument *document);
     QTextDocument *textDocument() const { return m_document; }
 

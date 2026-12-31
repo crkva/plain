@@ -5,6 +5,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QRegularExpression>
+#include <QStandardPaths>
 #include <algorithm>
 #include <filesystem>
 #include <system_error>
@@ -258,6 +259,9 @@ QString FileTree::trash(const QString &target) {
     const QString path = cleaned(target);
     if (target.isEmpty() || !inTree(path) || !(QFileInfo::exists(path) || QFileInfo(path).isSymLink()))
         return tr("Nothing to delete");
+    // Qt makes the trash, but not the folder it's in, which an account that's
+    // only been logged into over SSH may not have yet.
+    QDir().mkpath(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation));
     QFile file(path);
     if (!file.moveToTrash())
         return file.errorString().isEmpty() ? tr("It couldn't be moved to the trash") : file.errorString();

@@ -1,0 +1,873 @@
+What Plain makes of each language, for highlightsLanguages() in plain_tests.cpp:
+a line of it, and under that what's what in it, a letter for each character.
+
+c comment   s string    n number   k key       w keyword    x constant   t type
+h heading   b strong    e emphasis r removed   . nothing in particular
+
+Each sample is there for what's tricky about its language. A new one is a new
+section, checked by eye before it goes in.
+
+=== conf
+# hyprlang, INI and the like
+cccccccccccccccccccccccccccc
+[Unit] ; a section
+wwwwww.ccccccccccc
+Description=Don't color this's rest
+kkkkkkkkkkk........................
+general { # another
+wwwwwww...ccccccccc
+    gaps_in = 5 # px
+....kkkkkkk...n.cccc
+    shadow = #1a1b26cc # with its alpha
+....kkkkkk...nnnnnnnnn.cccccccccccccccc
+    text = white #add a shadow
+....kkkk.........ccccccccccccc
+    col.active = $accent "a # b"
+....kkkkkkkkkk...xxxxxxx.sssssss
+}
+.
+=== toml
+[tool."a.b"] # a section
+wwwwwwwwwwww.ccccccccccc
+"quoted key" = 'C:\' # raw
+kkkkkkkkkkkk...sssss.ccccc
+when = 1979-05-27T07:32:00Z
+kkkk...nnnnnnnnnnnnnnnnnnnn
+inline = { version = "1", on = true }
+kkkkkk.....kkkkkkk...sss..kk...xxxx..
+text = """
+kkkk...sss
+a \""" # still
+ssssssssssssss
+"""
+sss
+list = [ 1e-5, 0xff ]
+kkkk.....nnnn..nnnn..
+=== jsonc
+{ // comments too
+..ccccccccccccccc
+  "key": "va\"lue", "n": -1.5e+3,
+..kkkkk..sssssssss..kkk..nnnnnnn.
+  /* and
+..cccccc
+  these */ "ok": [true, null]
+cccccccccc.kkkk...xxxx..xxxx.
+}
+.
+=== yaml
+---
+ccc
+on: # a key, not a yes
+kk..cccccccccccccccccc
+  push: { branches: [main, "v*"], ok: true }
+..kkkk....kkkkkkkk.........ssss...kk..xxxx..
+app.kubernetes.io/name: it's plain, isn't it
+kkkkkkkkkkkkkkkkkkkkkk......................
+"quoted": yes
+kkkkkkkk..xxx
+count: 3 # but
+kkkkk..n.ccccc
+version: 3 of them
+kkkkkkk...........
+base: &base !tag 2024-01-01 10:00:00
+kkkk..xxxxx.tttt.nnnnnnnnnnnnnnnnnnn
+<<: *base
+kk..xxxxx
+steps:
+kkkkk.
+  - run: |
+....kkk..w
+      if true; then echo "$HOME"; fi
+......ww.xxxx..wwww......sxxxxxs..ww
+
+
+  - run: |- # with a comment
+....kkk..ww.cccccccccccccccc
+      exit "$1"
+......wwww.sxxs
+  - text: >-
+....kkkk..ww
+      not: a key # nor a comment
+ssssssssssssssssssssssssssssssss
+    after: ~
+....kkkkk..x
+=== kdl
+layout { // niri
+wwwwww...ccccccc
+    gaps 16
+....kkkk.nn
+    preset "a \" b" proportion=0.5
+....kkkkkk.ssssssss.kkkkkkkkkk.nnn
+    binds { Mod+T { spawn "foot"; } }
+....wwwww...wwwww...kkkkk.ssssss.....
+    text r#"raw "text""# true
+....kkkk.sssssssssssssss.xxxx
+}
+.
+=== hcl
+resource "aws_instance" "web" { # a block
+wwwwwwww.ssssssssssssss.sssss...ccccccccc
+  count = var.on ? 1 : 0
+..kkkkk............n...n
+  name  = "web-${var.env == "p" ? "a" : "b"}-$${x}"
+..kkkk....sssssww...........sss...sss...ssswsssssss
+  tags  = { Name = "x" }
+..kkkk......kkkk...sss..
+  script = <<-EOT
+..kkkkkk...ssssss
+    echo ${var.name}
+sssssssssww........w
+  EOT
+..sss
+}
+.
+=== nix
+{ pkgs, ... }: # a function
+...............cccccccccccc
+let version = "1.0"; in {
+www.kkkkkkk...sssss..ww..
+  name = "a-${version}";
+..kkkk...sssww.......ws.
+  script = ''
+..kkkkkk...ss
+    echo ''${not} ${pkgs.hello} ''' it's
+ssssssssssssssssssww..........wsssssssss
+  '';
+ssss.
+}
+.
+=== shell
+name="$(basename "$0" .sh)" # after
+kkkk.sxx.........sxxs....xs.ccccccc
+cat <<END && echo set
+....sssss............
+it's $HOME, "quoted
+sssssxxxxxsssssssss
+END
+sss
+if [[ $1 == set ]]; then set -e; fi
+ww....xx............wwww.www.....ww
+deploy() { local x=$((1 << 3)); }
+kkkkkk.....wwwww.k.xxxn....nxx...
+echo \"it\'s 'two
+.............ssss
+lines' "${a:-"b"}" `id`
+ssssss.sxxxxxsssxs.....
+dd if=/dev/zero of="$x" time=5 && exit
+...kk...........kk.sxxs.kkkk.n....wwww
+cat <<'RAW'
+....sssssss
+$not
+ssss
+RAWER, RAW!
+sssssssssss
+RAW
+sss
+cat <<ONE - <<'TWO'
+....sssss...sssssss
+it's $x
+sssssxx
+ONE
+sss
+it's $x
+sssssss
+TWO
+sss
+arr+=(a); echo $# $? ${#arr} 2>&1
+kkk............xx.xx.xxxxxxx.n..n
+=== fish
+function greet --argument name # hi
+wwwwwwww.kkkkk.................cccc
+    set -l x "hi $name" 'it\'s'
+....www......ssssxxxxxs.sssssss
+    if test -n "$x"; and true; echo set; end
+....ww.........sxxs..www.xxxx............www
+end
+www
+=== lua
+local x = "a -- b" -- c
+wwwww.k...ssssssss.cccc
+function M.run(self) return nil end-- d
+wwwwwwww.kkkkk.......wwwwww.xxx.wwwcccc
+s = [==[ a ]] b
+k...sssssssssss
+]==] .. 'it\'s'
+ssss....sssssss
+--[[ long
+ccccccccc
+comment ]] hl.config({ gaps_in = 5 })
+cccccccccc.............kkkkkkk...n...
+=== python
+#!/usr/bin/env python3
+cccccccccccccccccccccc
+class Repo(Base): """Doc
+wwwww.tttt.tttt...ssssss
+string""" # c
+sssssssss.ccc
+    async def go(self, path: Path, n: int = 1) -> str:
+....wwwww.www.kk.xxxx..kkkk..tttt..k..ttt...n.....ttt.
+        self.name = f'{x}' + rb"\"" if n-1 else None
+........xxxx.kkkk...ssssss...ssssss.ww...n.wwww.xxxx
+@app.route("/")
+wwwwwwwwww.sss.
+def f(): return Path.home() @ m
+www.k....wwwwww.tttt...........
+match = m.match(case)
+kkkkk................
+match case:
+wwwww......
+    case {"a": 1}:
+....wwww..sss..n..
+a, b = run(text, check=True), 1e-5
+.................kkkkk.xxxx...nnnn
+=== ruby
+class Post < ApplicationRecord # c
+wwwww.tttt...ttttttttttttttttt.ccc
+  validates :title, presence: true, if: :ready?
+............xxxxxx..kkkkkkkk..xxxx..kk..xxxxxxx
+  def self.find!(id) = @@all[id] || raise("no #{id + "x"}")
+..www.xxxx.kkkkk.......xxxxx........wwwww.ssssww.....sssws.
+  SQL = <<~SQL + "after"
+..kkk...ssssss...sssssss
+    select '#{table}' -- it's
+ssssssssssssww.....wsssssssss
+  SQL
+..sss
+  same <<~A, <<-"b;"
+.......ssss..sssssss
+    "#{a}
+sssssww.w
+  A
+..s
+    it's
+ssssssss
+  b;
+..ss
+  @count = %w[a b].size / 2 / x
+..kkkkkk...sssssss........n....
+  text =~ /["'\/]/i && split(/,/) and 3.times { |s| puts ?a }
+..........sssssssss..........sss..www.n..................ss..
+  x ? y : z.nil?
+................
+  return %r{a/b}i, $1, 'it\'s
+..wwwwww.ssssssss..xx..ssssss
+two'
+ssss
+end
+www
+=begin
+cccccc
+doc
+ccc
+=end
+cccc
+Foo::Bar.new a: 1
+ttt..ttt.....k..n
+__END__
+ccccccc
+anything "goes
+cccccccccccccc
+=== perl
+use strict; # c
+www.........ccc
+my %h = (a => 1); $h{a} = "x $h{a} 50%s" if $x =~ m{a/b}i;
+ww.kk.........n...kk......sssxxsssssssss.ww.xx....ssssss..
+sub run { my ($x, @y) = @_; s/a"b/c/g; return qw(a b); }
+www.kkk...ww..xx..xx....xx..sssssssss..wwwwww.sssssss...
+print <<"EOT";
+......sssssss.
+hi $name
+sssxxxxx
+EOT
+sss
+print <<"  E T", <<']';
+......sssssssss..sssss.
+$x's
+xxss
+  E T
+..sss
+$x's
+ssss
+]
+s
+=pod
+cccc
+docs
+cccc
+=cut
+cccc
+split /,/, $_;
+......sss..xx.
+__END__
+ccccccc
+rest
+cccc
+=== powershell
+<# block
+cccccccc
+comment #> function Get-It([string]$Name) { # c
+cccccccccc.wwwwwwww.kkkkkk.ttttttttxxxxx....ccc
+  $x = "a $Name $(Get-Date -Format 'o') `" b"
+..kk...sssxxxxxsxxkkkkkkkk.........sssxssssss
+  if ($x -eq $null -and $y) { return @"
+..ww..xx.www.xxxxx.wwww.xx....wwwwww.ss
+it's $x
+sssssxx
+"@ }
+ss..
+}
+.
+=== vim
+" a comment
+ccccccccccc
+let g:x = "a \" b" " after
+www.kkk...ssssssss.ccccccc
+nnoremap <leader>w :w<CR>
+wwwwwwww.xxxxxxxx....xxxx
+function! s:run() abort
+wwwwwwww..kkkkk...wwwww
+  if &wrap | set nowrap | endif
+..ww.xxxxx...www..........wwwww
+endfunction
+wwwwwwwwwww
+=== c
+#include <stdio.h> /* a
+wwwwwwww.sssssssss.cccc
+comment */
+cccccccccc
+#define MAX_SIZE 10 // c
+wwwwwww.kkkkkkkk.nn.cccc
+static const char *name = "a \"b\" \
+wwwwww.wwwww.tttt..kkkk...ssssssssss
+more", c = '"';
+sssss..k...sss.
+struct stat st; unsigned long n = 0xFFul;
+wwwwww.tttt.tt..tttttttt.tttt.k...nnnnnn.
+int main(void) { switch (n) { case MAX: return sizeof(Foo); default: break; } }
+ttt......tttt....wwwwww.......wwww......wwwwww.wwwwww.ttt...wwwwwww..wwwww.....
+=== cpp
+auto s = R"x(raw )" text)x" + u8"é"; // c
+wwww.k...ssssssssssssssssss...sssss..cccc
+class Foo final : public Bar { int n = 1'000'000; void f() override; };
+wwwww.ttt.ttttt...wwwwww.ttt...ttt.k...nnnnnnnnn..tttt.....wwwwwwww....
+template <typename T = int> T *p = nullptr;
+wwwwwwww..wwwwwwww.k...ttt..t..k...xxxxxxx.
+const quint64 some = list.at(0)->type;
+wwwww.ttttttt.kkkk...........n........
+=== glsl
+#version 300 es
+wwwwwwww.nnn...
+uniform sampler2D tex; // hyprland
+wwwwwww.ttttttttt......ccccccccccc
+void main() { vec4 c = texture(tex, uv) * 0.5; }
+tttt..........tttt.k......................nnn...
+=== java
+@Override public String toString() { // c
+wwwwwwwww.wwwwww.tttttt..............cccc
+  final int n = 'a' + 0b1010; return """
+..wwwww.ttt.k...sss...nnnnnn..wwwwww.sss
+     text "block"
+sssssssssssssssss
+     """ + this.name;
+ssssssss...xxxx......
+}
+.
+=== csharp
+#region x
+wwwwwww..
+var s = $"hi {name}" + @"C:\" + @"say ""hi""
+www.k...ssssssssssss...ssssss...ssssssssssss
+still"; // c
+ssssss..cccc
+public record Foo(string A) { public int B { get; set; } }
+wwwwww.wwwwww.ttt.tttttt.t....wwwwww.ttt.t...www..www.....
+Console.WriteLine(nameof(Foo));
+ttttttt..................ttt...
+=== kotlin
+data class User(val name: String, var age: Int = 1) // c
+wwww.wwwww.tttt.www.kkkk..tttttt..www.kkk..ttt...n..cccc
+fun greet(x: User) = "hi ${x.name + "!"} $x" /* a /* b */ c */
+www.kkkkk.k..tttt....ssssww.........ssswsxxs.ccccccccccccccccc
+val data = """raw "$x""""
+www.kkkk...ssssssssxxssss
+=== groovy
+def x = "a ${b + 'c'}" // c
+www.k...sssww....sssws.cccc
+plugins { id 'java' }
+.............ssssss..
+class Foo extends Bar { String s = '''a
+wwwww.ttt.wwwwwww.ttt...tttttt.k...ssss
+b''' }
+ssss..
+=== scala
+case class A(x: Int) extends B // c
+wwww.wwwww.t....ttt..wwwwwww.t.cccc
+val s = s"a ${b} $c" + "$notcode" + '"'
+www.k....sssww.wsxxs...ssssssssss...sss
+def f = xs.map(x => x + 1)
+www.k...................n.
+=== dart
+final s = 'it\'s $x ${y['a']}' + r'\'; // c
+wwwww.k...sssssssxxsww..sss.ws...ssss..cccc
+class Foo extends Bar { int n = 1; }
+wwwww.ttt.wwwwwww.ttt...ttt.k...n...
+var t = r'''
+www.k...ssss
+raw ' $x
+ssssssss
+''';
+sss.
+=== swift
+@State private var count: Int = 0 // c
+wwwwww.wwwwwww.www.kkkkk..ttt...n.cccc
+let s = "a \(d["k"] ?? "none") b" /* a /* b */ c */
+www.k...sssww..sss.....sssssswsss.ccccccccccccccccc
+func go(_ x: Int, to y: String) async throws -> Bool { case .foo: self.y = nil }
+wwww.kk...k..ttt.....k..tttttt..wwwww.wwwwww....tttt...wwww..kkk..xxxx.....xxx..
+#if os(macOS)
+www..........
+let t = """
+www.k...sss
+  say "hi" \(x)
+sssssssssssww.w
+  """
+sssss
+=== go
+func (s *Server) Run(n int) error { // c
+wwww.............kkk...ttt..ttttt...cccc
+	x := `raw "text"
+.k....sssssssssss
+more` + "a\"b" + string('"')
+sssss...ssssss...tttttt.sss.
+	return Foo{Name: "a", Age: 1}, nil
+.wwwwww.....kkkk..sss..kkk..n...xxx
+}
+.
+type Foo struct{}
+wwww.ttt.wwwwww..
+=== rust
+#[derive(Debug, Clone)] // c
+wwwwwwww.ttttt..ttttt...cccc
+pub struct Foo<'a> { name: &'a str, n: u8 }
+www.wwwwww.ttt.xx....kkkk...xx.ttt..k..tt..
+fn main() { let mut x = r#"raw "text""#; let c = '\''; /* a /* b */ c */ }
+ww.kkkk.....www.www.k...sssssssssssssss..www.k...ssss..ccccccccccccccccc..
+let s = "two
+www.k...ssss
+lines"; foo().await?; match x { Some(y) => 1..2, None => b'"' }
+ssssss........wwwww...wwwww.....tttt.......n..n..tttt....ssss..
+=== zig
+const std = @import("std"); // c
+wwwww.kkk...wwwwwww.sssss...cccc
+fn main() !void { const s = \\raw "text"
+ww.kkkk....tttt...wwwww.k...ssssssssssss
+; var x: ?u8 = null; }
+..www.k...tt...xxxx...
+=== proto
+syntax = "proto3"; // c
+wwwwww...ssssssss..cccc
+message User { string name = 1; repeated int32 ids = 2; }
+wwwwwww.tttt...tttttt.kkkk...n..wwwwwwww.ttttt.kkk...n...
+=== javascript
+#!/usr/bin/env node
+ccccccccccccccccccc
+const re = /["'/]+/g, half = a / b / c // c
+wwwww.kk...sssssssss..kkkk.............cccc
+let s = `a ${b + `c ${d}`} e
+www.k...sssww....sssww.wswss
+f` + 'it\'s'
+ss...sssssss
+const App = () => <A b="c" {...x} d={y ? 1 : 2}>Don't {s} <br/> &amp;</A>
+wwwww.ttt.........ww.k.sss.w....w.k.w....n...nww......w.w.wwwww.xxxxxwwww
+export default { from: 1, class: "x", get size() { return this.n } }
+wwwwww.wwwwwww...kkkk..n..kkkkk..sss..www..........wwwwww.xxxx......
+if (a < b && !/x/.test(c)) type = 1
+ww............sss.................n
+=== typescript
+import type { A } from "./a"
+wwwwww.wwww...t...wwww.sssss
+type Props = { name: string; size?: number } // c
+wwww.ttttt.....kkkk..tttttt..kkkk...tttttt...cccc
+export async function run<T>(x: T, type = "a"): Promise<void> {
+wwwwww.wwwww.wwwwwwww.kkk.t..k..t..kkkk...sss...ttttttt.wwww...
+  const n: number = <any>x, y = type === "b"
+..wwwww.k..tttttt....ttt....k............sss
+  private readonly z: Foo = this.x as Foo
+..wwwwwww.wwwwwwww.k..ttt...xxxx...ww.ttt
+  switch (n) { case FOO: default: return `${x}` }
+..wwwwww.......wwww......wwwwwww..wwwwww.sww.ws..
+}
+.
+=== tsx
+const [a, setA] = useState<string | null>(null)
+wwwww......................tttttt...xxxx..xxxx.
+return (
+wwwwww..
+  <View<object> style={{ flex: 1 }}
+..wwwwwwwwwwwww.kkkkk.w..kkkk..n..w
+    // a comment
+....cccccccccccc
+    onPress={() => { f("}") }}
+....kkkkkkk.w..........sss...w
+  >
+..w
+    <>it's {/* c */} {a && <B/>}</>
+....ww.....wcccccccw.w.....wwwwwwww
+  </View>
+..wwwwwww
+)
+.
+const f = <T,>(x: T) => x
+wwwww.k....t...k..t......
+=== qml
+import QtQuick // c
+wwwwww.ttttttt.cccc
+Rectangle {
+ttttttttt..
+    id: root; property string text: doc.name
+....kk........wwwwwwww.tttttt.kkkk..........
+    readonly property int n: 1
+....wwwwwwww.wwwwwwww.ttt.k..n
+    Layout.fillWidth: true
+....tttttt.kkkkkkkkk..xxxx
+    onClicked: { let x = `a ${n}`; f(/"/) }
+....kkkkkkkkk....www.k...sssww.ws....sss...
+    component Row: Item { signal done(string x) }
+....wwwwwwwww.kkk..tttt...wwwwww.kkkk.tttttt.....
+    text: "two
+....kkkk..ssss
+lines"
+ssssss
+}
+.
+=== graphql
+query Get($id: ID!) { # c
+wwwww.ttt.xxx.........ccc
+  user(id: $id) @include(if: true) { name }
+.......kk..xxx..wwwwwwww.kk..xxxx..........
+}
+.
+type User implements Node { name: String! = "a" }
+wwww.tttt.wwwwwwwwww.tttt...kkkk..tttttt....sss..
+=== css
+@import "a.css"; /* c */
+wwwwwww.sssssss..ccccccc
+:root { --accent: #ff0; margin: -1.5em }
+........kkkkkkkk..nnnn..kkkkkk..nnnnnn..
+a:hover > .b { color: var(--accent) !important; }
+...............kkkkk......xxxxxxxx..wwwwwwwwww...
+@media (max-width: 600px) { .x::after { content: "/*"; } }
+wwwwww..kkkkkkkkk..nnnnn................kkkkkkk..ssss.....
+=== scss
+$gap: 4px; // c
+kkkk..nnn..cccc
+.a { &:hover { margin: $gap * 2 url(http://x.y); } #{$b}: 1; }
+.....x.........kkkkkk..xxxx...n.....kkkk...........xxxxx..n...
+@include foo($x); @if $a { } @else if $b { }
+wwwwwwww.....xx...www.xx.....wwwwwwww.xx....
+=== xml
+<?xml version="1.0"?>
+wwwww.kkkkkkk.sssssww
+<!-- a
+cccccc
+comment --> <svg:g id="a" b='>'>text &amp; 'more'</svg:g>
+ccccccccccc.wwwwww.kk.sss.k.sssw.....xxxxx.......wwwwwwww
+<![CDATA[ <not a="tag"> ]]>
+sssssssssssssssssssssssssss
+=== html
+<!DOCTYPE html>
+wwwwwwwwwwwwwww
+<a href="{{ url }}" class=b hidden>it's</a> {% if x %} {# c #}
+ww.kkkk.sxxxxxxxxxs.kkkkk.s.kkkkkkw....wwww.xxxxxxxxxx.ccccccc
+<script type="module">
+wwwwwww.kkkk.ssssssssw
+  if (a < b) f("</b>") // c
+..ww...........ssssss..cccc
+</script><p>
+wwwwwwwwwwww
+<style-guide>it's</style-guide>
+wwwwwwwwwwwww....wwwwwwwwwwwwww
+<STYLE>a { color: red }</STYLE>
+wwwwwww....kkkkk.......wwwwwwww
+<style>a { color: red }</style>
+wwwwwww....kkkkk.......wwwwwwww
+<script type="application/json">{"a": 1}</script>
+wwwwwww.kkkk.ssssssssssssssssssw.kkk..n.wwwwwwwww
+=== erb
+<%# a comment %> <% if x && "%" %>
+cccccccccccccccc.ww.ww......sss.ww
+<div id="<%= dom_id(@post, "x") %>" class="b">
+wwww.kk.swww........xxxxx..sss..wws.kkkkk.sssw
+  <%= link_to "Hi", root_path, class: "c" do |f| %>it's<% end -%>
+..www.........ssss.............kkkkk..sss.ww.....ww....ww.www..ww
+=== vue
+<script setup lang="ts">
+wwwwwww.kkkkk.kkkk.ssssw
+const x: string = "a"
+wwwww.k..tttttt...sss
+</script>
+wwwwwwwww
+<template><p :class="x" @click="f">{{ x + 'a' }} it's</p></template>
+wwwwwwwwwwww.kkkkkk.sss.kkkkkk.ssswww.....sss.ww.....wwwwwwwwwwwwwww
+<style lang="scss" scoped>
+wwwwww.kkkk.ssssss.kkkkkkw
+// c
+cccc
+</style>
+wwwwwwww
+=== svelte
+<script>let n = 1</script>
+wwwwwwwwwww.k...nwwwwwwwww
+{#if n > 1}<p class="a {n}" on:click={() => n++}>it's {n}</p>{:else}{/if}
+wwww.....nwww.kkkkk.sssw.ws.kkkkkkkk.w.........ww.....w.wwwwwwwwwwwwwwwww
+=== astro
+---
+ccc
+const { title } = Astro.props // c
+wwwww.............ttttt.......cccc
+---
+ccc
+<h1 class={x}>{items.map((i) => <li>{i}</li>)} it's</h1>
+www.kkkkk.w.www.................wwwww.wwwwww.w.....wwwww
+=== php
+<p>it's</p>
+www....wwww
+<?php // c ?> <b>
+wwwww.cccccww.www
+<?= $x['a'] ?>
+www.xx.sss..ww
+<?php
+wwwww
+#[Attr] final class Foo extends Bar { # c
+wwwwww..wwwww.wwwww.ttt.wwwwwww.ttt...ccc
+  public function go(?int $n = null): string { $this->n = $n; return "a {$n} $x"; }
+..wwwwww.wwwwwwww.kk..ttt.kk...xxxx...tttttt...xxxxx......xx..wwwwww.sssxxxxsxxs...
+  $sql = <<<SQL
+..kkkk...ssssss
+    select $x 'it
+sssssssssssxxssss
+    SQL;
+....sss.
+}
+.
+=== markdown
+---
+ccc
+title: "Hi"
+kkkkk..ssss
+---
+ccc
+# Heading with `code`
+hhhhhhhhhhhhhhhhhhhhh
+Some **bold with [a link](http://x.y)** and *emphasis*, `a`, *.js, snake_case_name,
+.....bbbbbbbbbbbbkkkkkkkkssssssssssssbb.....eeeeeeeeee..sss........................
+__bold__ and _it_, \*not\*, https://omarchy.org/a_b. And **bold that
+bbbbbbbb.....eeee...........sssssssssssssssssssssss......bbbbbbbbbbb
+goes on** past the line, 2 * 3 * 4.
+bbbbbbbbb..........................
+- [x] done
+w.xxx.....
+1. first ![alt](a.png "title") [ref][1]
+ww.......kkkkkksssssssssssssss.kkkkkkkk
+> quoted **text** `code`
+cccccccccbbbbbbbbcssssss
+
+
+| a | b |
+.........
+|---|:-:|
+ccccccccc
+```bash
+ccccccc
+if true; then echo "$HOME"; fi # c
+ww.xxxx..wwww......sxxxxxs..ww.ccc
+```
+ccc
+```nothing-known
+cccccccccccccccc
+it's text
+sssssssss
+```
+ccc
+~~~
+ccc
+```
+sss
+~~~ isn't the end
+sssssssssssssssss
+~~~
+ccc
+<div class="a">hi</div> &nbsp; a < b
+wwww.kkkkk.sssw..wwwwww.xxxxxx......
+[1]: https://x.y
+kkkk.sssssssssss
+***
+ccc
+Text with `code that
+..........ssssssssss
+- isn't` closed
+w..............
+=== mdx
+import { A } from "a"
+wwwwww...t...wwww.sss
+export const x = { a: 1 }
+wwwwww.wwwww.k.....k..n..
+
+
+# Title {x + 1}
+hhhhhhhhhhhhhhh
+<A b={x}>**bold**</A> it's
+ww.k.w.wwbbbbbbbbwwww.....
+=== sql
+SELECT count(*), "name" FROM users u -- c
+wwwwww...........ssssss.wwww.........cccc
+where x = 'it''s
+wwwww.....ssssss
+two' and n >= 1.5 AND y IS NOT NULL; /* a */
+ssss.www......nnn.www...ww.www.xxxx..ccccccc
+create table t (id bigint primary key, at timestamptz DEFAULT now());
+wwwwww.wwwww.......tttttt.wwwwwww.www.....ttttttttttt.wwwwwww........
+=== diff
+From: A <a@b.c>
+kkkkk..........
+---
+ccc
+diff --git a/x b/x
+hhhhhhhhhhhhhhhhhh
+index 1..2 100644
+ccccccccccccccccc
+--- a/x
+kkkkkkk
++++ b/x
+kkkkkkk
+@@ -1,2 +1,2 @@ int main()
+wwwwwwwwwwwwwww...........
+ same
+.....
+-old
+rrrr
++new
+ssss
+\ No newline at end of file
+ccccccccccccccccccccccccccc
+--
+cc
+=== commit
+Fix the thing, it's #1
+......................
+Signed-off-by: A
+kkkkkkkkkkkkk...
+# On branch main
+cccccccccccccccc
+# ------------------------ >8 ------------------------
+cccccccccccccccccccccccccccccccccccccccccccccccccccccc
+-old
+rrrr
+=== rebase
+pick 1a2b3c4 Fix the thing
+wwww.xxxxxxx..............
+exec bin/test
+wwww.........
+# c
+ccc
+=== dockerfile
+FROM ruby:3 AS build # not one
+wwww......n.ww................
+# c
+ccc
+RUN echo "$HOME ${X}" && \
+www......sxxxxxsxxxxs.....
+  ADD=1 it's
+..kkk.n.....
+COPY --from=build /a /b
+wwww.kkkkkk............
+RUN <<EOF
+www.sssss
+set -e
+ssssss
+EOF
+sss
+ENV A=1
+www.k.n
+=== make
+CC ?= gcc # c
+kk........ccc
+all: build $(OBJ) ; @echo "it's $@"
+kkk........xxxxxx.........ssssssxxs
+	$(CC) -o $@ $< $(patsubst %.c,%.o,$(SRC))
+.xxxxx....xx.xx.xxxxxxxxxxxxxxxxxxxxxxxxxx
+ifeq ($(X),y)
+wwww..xxxx...
+.PHONY: all
+kkkkkk.....
+export PATH := $(PWD)/bin
+wwwwwwwkkkk....xxxxxx....
+endif
+wwwww
+=== cmake
+set(X "a ${B} \" ${C}") # c
+www...sssxxxxssssxxxxs..ccc
+if(NOT DEFINED Y AND ON)
+ww.www...........www.xx.
+  target_link_libraries(${T} PRIVATE Qt6::Core)
+..wwwwwwwwwwwwwwwwwwwww.xxxx...................
+#[[ a
+ccccc
+comment ]] endif()
+cccccccccc........
+=== haskell
+module Main (main) where -- c
+wwwwww.tttt........wwwww.cccc
+go :: Int -> String {- a {- b -} c -}
+kk....ttt....tttttt.ccccccccccccccccc
+go x' = 'a' : "b" ++ show (n - 1)
+........sss...sss..............n.
+data T = A | B deriving (Show)
+wwww.t...t...t.wwwwwwww..tttt.
+=== elixir
+defmodule MyApp.Repo do # c
+wwwwwwwww.ttttt.tttt.ww.ccc
+  @doc """
+..xxxx.sss
+  a #{b}
+ssssww.w
+  """
+sssss
+  def run!(%{a: 1} = x), do: x |> IO.inspect(label: "a #{x[:b]}")
+..www.kkkk...k..n........kk..................kkkkk..sssww..xx.ws.
+  ~w(a b)a ++ ~S(#{no}) ++ [:ok, ?a]
+..ssssssss....sssssssss.....xxx..ss.
+end
+www
+=== r
+x <- c(a = 1, "b") # c
+k......k...n..sss..ccc
+f <- function(n) if (is.null(n)) NULL else n %in% TRUE
+k....wwwwwwww....ww..............xxxx.wwww...wwww.xxxx
+=== julia
+#= a
+cccc
+comment =# function f(x::Int; y=1) # c
+cccccccccc.wwwwwwww.k....ttt..k.n..ccc
+  s = "a \" b" * raw"\" ; z = x' .+ 'c'
+..k...ssssssss...ssssss...k.........sss
+  @show :sym nothing
+..wwwww.xxxx.xxxxxxx
+end
+www
+=== lisp
+(defun greet (name) ; c
+.wwwww.kkkkk........ccc
+  "Say \"hi\"."
+..sssssssssssss
+  (let ((x 'a) (:key ?a)) (if name nil (list 1 let))))
+...www..........xxxx.ss....ww......xxx.......n........
+#| a
+cccc
+comment |# (define (f x) #t)
+cccccccccc..wwwwww.......xx.
+=== tex
+\section*{Hi} % c
+wwwwwwwww.....ccc
+It's 50\% of $x^2$ \begin{itemize}
+.......ww....sssss.wwwwwwttttttttt

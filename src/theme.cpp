@@ -1,6 +1,8 @@
 // Theme watching follows Omacut (MIT, David Heinemeier Hansson).
 #include "theme.h"
 
+#include "terminalinput.h"
+
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -29,6 +31,7 @@ const QHash<QString, QColor> &fallbackColors() {
         {"yellow", QColor("#e0af68")},
         {"blue", QColor("#7aa2f7")},
         {"magenta", QColor("#bb9af7")},
+        {"cyan", QColor("#7dcfff")},
         {"orange", QColor("#ff9e64")},
     };
     return colors;
@@ -37,6 +40,17 @@ const QHash<QString, QColor> &fallbackColors() {
 double luminance(const QColor &c) {
     auto linear = [](double v) { return v <= .04045 ? v / 12.92 : std::pow((v + .055) / 1.055, 2.4); };
     return .2126 * linear(c.redF()) + .7152 * linear(c.greenF()) + .0722 * linear(c.blueF());
+}
+
+double contrast(const QColor &a, const QColor &b) {
+    const double la = luminance(a), lb = luminance(b);
+    return (qMax(la, lb) + .05) / (qMin(la, lb) + .05);
+}
+
+// Rounded down per channel, as Omarchy's own mixing is.
+QColor between(const QColor &a, const QColor &b, double share) {
+    auto channel = [share](int from, int to) { return int(from * (1 - share) + to * share); };
+    return QColor(channel(a.red(), b.red()), channel(a.green(), b.green()), channel(a.blue(), b.blue()));
 }
 
 // The family fontconfig's monospace names now, from its configuration loaded
@@ -169,6 +183,40 @@ Theme::Palette Theme::readPalette(const QString &path) {
     return palette;
 }
 
+// Omarchy gives every terminal its theme's colors: red to cyan are 1 to 6,
+// and 15 the bright text. What isn't among them is worked out as Omarchy does
+// for themes that leave it out: orange lies between red and yellow, and the
+// accent is mostly the blue.
+Theme::Palette Theme::terminalPalette(const QHash<int, QRgb> &colors) {
+    Palette palette;
+    if (!colors.contains(TerminalEvent::TextColor) || !colors.contains(TerminalEvent::PageColor))
+        return palette;
+    const QColor text(colors.value(TerminalEvent::TextColor)), page(colors.value(TerminalEvent::PageColor));
+    palette.light = luminance(page) > luminance(text);
+    palette.colors = {{"foreground", text}, {"background", page},
+                      {"dark_background", between(page, Qt::black, palette.light ? .05 : .25)}};
+
+    const char *names[] = {"red", "green", "yellow", "blue", "magenta", "cyan"};
+    for (int i = 0; i < 6; ++i) {
+        // A terminal that keeps these to itself gets Plain's own, which are
+        // for a dark page.
+        const QColor own = fallbackColors().value(names[i]);
+        palette.colors.insert(names[i], colors.contains(i + 1) ? QColor(colors.value(i + 1))
+                                                               : palette.light ? own.darker(180) : own);
+    }
+    palette.colors.insert("accent", palette.colors.value("blue"));
+    palette.colors.insert("orange", between(palette.colors.value("red"), palette.colors.value("yellow"), .5));
+    // Bright white is the page itself in many light themes.
+    const QColor bright(colors.value(15, colors.value(TerminalEvent::TextColor)));
+    palette.colors.insert("bright_foreground", contrast(bright, page) >= contrast(text, page) ? bright : text);
+    return palette;
+}
+
+void Theme::followTerminal(const QHash<int, QRgb> &colors) {
+    m_terminal = terminalPalette(colors);
+    reload();
+}
+
 int Theme::readBaseSize(const QString &path) {
     QFile file(path);
     if (!file.open(QIODevice::ReadOnly))
@@ -249,7 +297,13 @@ void Theme::reload() {
     const QString fontFamily = fontConfigTime == m_fontConfigTime ? m_fontFamily : monospaceFamily();
     m_fontConfigTime = fontConfigTime;
 
-    const Palette palette = readPalette(m_directory + "/theme/colors.toml");
+    Palette palette = readPalette(m_directory + "/theme/colors.toml");
+    m_installed = !palette.colors.isEmpty();
+    // The same theme in the terminal as here is better read from its file,
+    // which has all of its colors.
+    const auto same = [&](const char *name) { return palette.colors.value(name) == m_terminal.colors.value(name); };
+    if (!m_terminal.colors.isEmpty() && !(same("background") && same("foreground") && same("blue")))
+        palette = m_terminal;
     if (palette.colors != m_colors || palette.light != m_light || textSize != m_textSize
         || fontFamily != m_fontFamily) {
         m_colors = palette.colors;

@@ -23,6 +23,7 @@
 #include <QQuickStyle>
 #include <QQuickView>
 #include <QQuickTextDocument>
+#include <QRandomGenerator>
 #include <QRegularExpression>
 #include <QSet>
 #include <QSignalSpy>
@@ -45,6 +46,7 @@
 #include "launcher.h"
 #include "portalfilepicker.h"
 #include "highlighter.h"
+#include "language.h"
 #include "theme.h"
 #include "touchpadmomentum.h"
 #include "translator.h"
@@ -965,6 +967,8 @@ private slots:
         QVERIFY(!Arguments::parse({"plain", "a", "b"}).error.isEmpty());
         QVERIFY(!Arguments::parse({"plain", "--wait", "a"}).error.isEmpty());
         QVERIFY(Arguments::parse({"plain"}).path.isEmpty());
+        QVERIFY(Arguments::parse({"plain", "--tui", "+3", "a"}).tui);
+        QVERIFY(!Arguments::parse({"plain", "--", "--tui"}).tui);
         // After --, even a name that looks like a URL is a filename.
         QCOMPARE(Arguments::parse({"plain", "--", "a://b"}).path, QString("a://b"));
         QVERIFY(Arguments::parse({"plain", "--", "a://b"}).error.isEmpty());
@@ -2521,16 +2525,45 @@ private slots:
 
     void picksLanguages()
     {
-        QCOMPARE(Highlighter::languageFor("/h/.config/hypr/bindings.lua", ""), QString("lua"));
-        QCOMPARE(Highlighter::languageFor("/h/.config/hypr/hypridle.conf", ""), QString("conf"));
-        QCOMPARE(Highlighter::languageFor("/h/.config/waybar/config.jsonc", ""), QString("jsonc"));
-        QCOMPARE(Highlighter::languageFor("/h/.config/waybar/style.css", ""), QString("css"));
-        QCOMPARE(Highlighter::languageFor("/h/.bashrc", ""), QString("shell"));
-        QCOMPARE(Highlighter::languageFor("/h/PKGBUILD", ""), QString("shell"));
-        QCOMPARE(Highlighter::languageFor("/h/bin/thing", "#!/bin/bash"), QString("shell"));
-        QCOMPARE(Highlighter::languageFor("/h/notes", "hello"), QString("text"));
-        QCOMPARE(Highlighter::commentPrefix("jsonc"), QString("//"));
-        QCOMPARE(Highlighter::commentPrefix("text"), QString());
+        QCOMPARE(Language::of("/h/.config/hypr/bindings.lua", ""), QString("lua"));
+        QCOMPARE(Language::of("/h/.config/hypr/hypridle.conf", ""), QString("conf"));
+        QCOMPARE(Language::of("/h/.config/waybar/config.jsonc", ""), QString("jsonc"));
+        QCOMPARE(Language::of("/h/.config/waybar/style.css", ""), QString("css"));
+        QCOMPARE(Language::of("/h/.bashrc", ""), QString("shell"));
+        QCOMPARE(Language::of("/h/PKGBUILD", ""), QString("shell"));
+        QCOMPARE(Language::of("/h/bin/thing", "#!/bin/bash"), QString("shell"));
+        QCOMPARE(Language::of("/h/.config/qtile/config.py", ""), QString("python"));
+        QCOMPARE(Language::of("/h/bin/thing", "#!/home/me/venv/bin/python3"), QString("python"));
+        QCOMPARE(Language::of("/h/notes", "hello"), QString("text"));
+
+        // By extension, or by a name of its own, in any case.
+        const QMap<QString, QStringList> known{
+            {"markdown", {"README.md", "NOTES.MD"}}, {"ruby", {"Gemfile", "Rakefile", "a.gemspec"}}, {"erb", {"show.html.erb"}},
+            {"dockerfile", {"Dockerfile", "Dockerfile.dev", "web.dockerfile", "Containerfile"}}, {"make", {"Makefile", "rules.mk"}},
+            {"cmake", {"CMakeLists.txt"}}, {"commit", {"COMMIT_EDITMSG"}}, {"rebase", {"git-rebase-todo"}}, {"diff", {"a.patch"}},
+            {"typescript", {"a.ts", "a.d.mts"}}, {"tsx", {"a.tsx"}}, {"cpp", {"a.h", "a.cpp"}}, {"xml", {"a.svg", "a.plist"}},
+            {"conf", {".gitignore", ".env", ".env.production", "a.service", "config"}}, {"toml", {"Cargo.lock"}}, {"yaml", {".clang-format"}},
+            // A copy or a template is what it's a copy of.
+            {"lua", {"hyprland.lua.bak.1787973569", "bindings.lua.old"}}, {"shell", {"setup.sh.in"}}, {"jsonc", {"config.json.example"}},
+            {"text", {"a.txt", "LICENSE", "a.unknown", "notes.bak"}}};
+        for (auto each = known.begin(); each != known.end(); ++each)
+            for (const QString &name : each.value())
+                QVERIFY2(Language::of("/h/" + name, "") == each.key(), qPrintable(name + " is " + Language::of("/h/" + name, "")));
+
+        // By the program that runs it, and XML by its own first line.
+        QCOMPARE(Language::of("/h/bin/thing", "#!/usr/bin/env -S node --test"), QString("javascript"));
+        QCOMPARE(Language::of("/h/bin/thing", "#!/usr/bin/env -S uv run --script"), QString("python"));
+        QCOMPARE(Language::of("/h/bin/thing", "#!/usr/bin/ruby3.4 -w"), QString("ruby"));
+        QCOMPARE(Language::of("/h/bin/thing", "#!/opt/unknown"), QString("text"));
+        QCOMPARE(Language::of("/h/.config/fontconfig/fonts.conf", "<?xml version=\"1.0\"?>"), QString("xml"));
+        QCOMPARE(Language::of("/h/.config/waybar/config", "{"), QString("jsonc"));
+
+        // What has no extension in /etc is config, unless it's a script.
+        QCOMPARE(Language::of("/etc/default/grub", "GRUB_TIMEOUT=5"), QString("conf"));
+        QCOMPARE(Language::of("/etc/cron.daily/man-db", "#!/bin/sh"), QString("shell"));
+        QCOMPARE(Language::of("/etc/ssl/certs/a.pem", "-----BEGIN"), QString("text"));
+        QCOMPARE(Language::named("jsonc").comment, QString("//"));
+        QCOMPARE(Language::named("text").comment, QString());
     }
 
     void highlightsLua()
@@ -2552,6 +2585,200 @@ private slots:
                  QString(".....xxxxxxx.cccccc"));
         QCOMPARE(Highlighter::tokens("shell", {"export EDITOR='a#b'"}),
                  QString("wwwwww.kkkkkk.sssss"));
+    }
+
+    void everyLanguageIsWhole()
+    {
+        // A pattern with a mistake in it never matches, and what's inside of
+        // a language Plain doesn't have is plain text, both without a word.
+        const QStringList names = Language::names();
+        for (const QString &name : names) {
+            for (const Rule &rule : Language::named(name).rules) {
+                for (const Rule *each = &rule; each; each = each->then.get()) {
+                    QVERIFY2(each->open.isValid(), qPrintable(name + ": " + each->open.pattern() + ": " + each->open.errorString()));
+                    if (!each->inside.isEmpty() && !each->inside.startsWith('\\'))
+                        QVERIFY2(names.contains(each->inside), qPrintable(name + " holds " + each->inside));
+                    if (each->how & Rule::Alone)
+                        QVERIFY2(!each->close.isEmpty(), qPrintable(name + ": " + each->open.pattern()));
+                }
+            }
+        }
+    }
+
+    // The lines of a language in languages.txt, and what's what in them.
+    static QStringList sample(const QString &language, QStringList *tokens = nullptr)
+    {
+        QStringList lines;
+        bool within = false, under = false;
+        for (const QString &line : QString::fromUtf8(read(QFINDTESTDATA("languages.txt"))).split('\n')) {
+            if (line.startsWith("=== ")) {
+                within = line.mid(4) == language;
+                under = false;
+            } else if (within) {
+                if (!under)
+                    lines << line;
+                else if (tokens)
+                    *tokens << line;
+                under = !under;
+            }
+        }
+        return lines;
+    }
+
+    void highlightsLanguages_data()
+    {
+        QTest::addColumn<QString>("language");
+        for (const QString &line : QString::fromUtf8(read(QFINDTESTDATA("languages.txt"))).split('\n'))
+            if (line.startsWith("=== "))
+                QTest::newRow(qPrintable(line.mid(4))) << line.mid(4);
+    }
+
+    void highlightsLanguages()
+    {
+        QFETCH(QString, language);
+        QStringList expected;
+        const QStringList lines = sample(language, &expected);
+        QVERIFY(Language::names().contains(language));
+        const QStringList actual = Highlighter::tokens(language, lines).split('\n');
+        for (int i = 0; i < expected.size(); ++i)
+            QVERIFY2(actual.at(i) == expected.at(i),
+                     qPrintable("\n  line:     " + lines.at(i) + "\n  expected: " + expected.at(i) + "\n  actual:   " + actual.at(i)));
+    }
+
+    void editsRecolorAllTheyChange()
+    {
+        // However far an edit reaches, the colors are the ones the text would
+        // open with.
+        QRandomGenerator random(1);
+        const QStringList pieces{"\n", "\"", "'", "`", "```\n", "<!--", "-->", "/*", "*/", "{", "}", "$(", ")", "<<EOF\n", "EOF", "#", "---\n",
+                                 "<script>", "</script>", "\"\"\"", "  ", "a", "\n\n", "**", "<%", "%>", "?>", "|\n"};
+        for (const char *language : {"markdown", "html", "erb", "php", "tsx", "shell", "ruby", "python", "yaml", "css"}) {
+            QTextDocument document;
+            document.documentLayout();
+            Highlighter highlighter(&document, nullptr);
+            highlighter.setLanguage(language);
+            document.setPlainText(sample(language).join('\n'));
+            QTextCursor cursor(&document);
+            for (int edit = 0; edit < 40; ++edit) {
+                cursor.setPosition(random.bounded(document.characterCount()));
+                if (random.bounded(3) == 0) {
+                    const int end = qMin(cursor.position() + random.bounded(1, 30), document.characterCount() - 1);
+                    cursor.setPosition(end, QTextCursor::KeepAnchor);
+                    cursor.removeSelectedText();
+                } else {
+                    cursor.insertText(pieces.at(random.bounded(pieces.size())));
+                }
+                QTextDocument afresh;
+                afresh.documentLayout();
+                Highlighter other(&afresh, nullptr);
+                other.setLanguage(language);
+                afresh.setPlainText(document.toPlainText());
+                QTextBlock a = document.begin(), b = afresh.begin();
+                for (; a.isValid() && b.isValid(); a = a.next(), b = b.next())
+                    QVERIFY2(a.layout()->formats() == b.layout()->formats(),
+                             qPrintable(QString("%1, edit %2, line %3: %4").arg(language).arg(edit).arg(a.blockNumber() + 1).arg(a.text())));
+            }
+        }
+    }
+
+    void commentsLikeWhatALineIsIn()
+    {
+        QTemporaryDir dir;
+        QTextDocument text;
+        text.documentLayout();
+        Document doc;
+        doc.attachDocument(&text);
+        Editing editing(&doc);
+        const auto open = [&](const char *name, const QByteArray &content) {
+            write(dir.filePath(name), content);
+            return doc.open(dir.filePath(name));
+        };
+        const auto toggled = [&](int line) {
+            const int at = text.findBlockByNumber(line).position();
+            editing.toggleComment(at, at);
+            return text.findBlockByNumber(line).text();
+        };
+
+        // A page's comments have to end, and can't hold a -->.
+        QVERIFY(open("a.html", "<p>a --> b</p>\n<script>\n  f()\n</script>\n<style>\na { }\n</style>\n"));
+        QCOMPARE(toggled(0), QString("<!-- <p>a --\\> b</p> -->"));
+        QCOMPARE(toggled(0), QString("<p>a --> b</p>"));
+        QCOMPARE(toggled(2), QString("  // f()"));
+        QCOMPARE(toggled(2), QString("  f()"));
+        QCOMPARE(toggled(5), QString("/* a { } */"));
+        // Between JSX's tags they're in braces, and elsewhere they aren't.
+        QVERIFY(open("a.tsx", "return <p>\n  hi\n</p>\nf()\n"));
+        QCOMPARE(toggled(1), QString("  {/* hi */}"));
+        QCOMPARE(toggled(1), QString("  hi"));
+        QCOMPARE(toggled(3), QString("// f()"));
+        QVERIFY(open("a.md", "# Title\n```sh\nls\n```\n"));
+        QCOMPARE(toggled(2), QString("# ls"));
+        QCOMPARE(toggled(0), QString("<!-- # Title -->"));
+        QVERIFY(open("a.php", "<p>hi</p>\n<?php\nf();\n"));
+        QCOMPARE(toggled(0), QString("<!-- <p>hi</p> -->"));
+        QCOMPARE(toggled(2), QString("// f();"));
+        // What has no comments is left as it is, wherever it's written.
+        QVERIFY(open("a.patch", "+a\n"));
+        QCOMPARE(toggled(0), QString("+a"));
+        QVERIFY(open("a.html", "<script type=\"application/json\">\n{ \"a\": \"b\" }\n</script>\n"));
+        QCOMPARE(toggled(1), QString("{ \"a\": \"b\" }"));
+        QVERIFY(open("a.md", "```json\n1\n```\n```\nls\n```\n"));
+        QCOMPARE(toggled(1), QString("1"));
+        QCOMPARE(toggled(4), QString("ls"));
+        // So is what closes something: the rest of the file would be in it.
+        QCOMPARE(toggled(2), QString("```"));
+        QVERIFY(open("a.md", "---\na: b\n...\ntext\n"));
+        QCOMPARE(toggled(2), QString("..."));
+        QCOMPARE(toggled(1), QString("# a: b"));
+        QVERIFY(open("a.php", "<?php\nf();\n?>\n"));
+        QCOMPARE(toggled(2), QString("?>"));
+        QVERIFY(open("a.sh", "cat <<EOF\na\nEOF\nx=$(\n  ls\n)\n"));
+        QCOMPARE(toggled(2), QString("EOF"));
+        QCOMPARE(toggled(5), QString("# )"));
+    }
+
+    void commentsEachLineLikeWhatItsIn()
+    {
+        QFETCH(QString, name);
+        QFETCH(QString, before);
+        QFETCH(int, first);
+        QFETCH(int, last);
+        QFETCH(QString, after);
+        QTemporaryDir dir;
+        write(dir.filePath(name), before.toUtf8());
+        QTextDocument text;
+        text.documentLayout();
+        Document doc;
+        doc.attachDocument(&text);
+        QVERIFY(doc.open(dir.filePath(name)));
+        Editing editing(&doc);
+        const auto toggle = [&] {
+            const QTextBlock end = text.findBlockByNumber(last);
+            editing.toggleComment(text.findBlockByNumber(first).position(), end.position() + end.length() - 1);
+            return text.toPlainText();
+        };
+        QCOMPARE(toggle(), after);
+        QCOMPARE(toggle(), before);
+    }
+
+    void commentsEachLineLikeWhatItsIn_data()
+    {
+        QTest::addColumn<QString>("name");
+        QTest::addColumn<QString>("before");
+        QTest::addColumn<int>("first");
+        QTest::addColumn<int>("last");
+        QTest::addColumn<QString>("after");
+        QTest::newRow("out of a script") << "a.html" << "<script>\nf()\n</script>\n<p>\n" << 1 << 3
+                                         << "<script>\n// f()\n</script>\n<!-- <p> -->\n";
+        // With its tag, a script is only text in the page.
+        QTest::newRow("through a script") << "a.html" << "<p>\n<script>\nf()\n</script>\n<p>\n" << 0 << 4
+                                          << "<!-- <p> -->\n<!-- <script> -->\n<!-- f() -->\n<!-- </script> -->\n<!-- <p> -->\n";
+        QTest::newRow("through a fence") << "a.md" << "```sh\nls\n```\n" << 0 << 2
+                                         << "<!-- ```sh -->\n<!-- ls -->\n<!-- ``` -->\n";
+        QTest::newRow("out of a tag") << "a.tsx" << "return <p>\n  hi\n</p>\nf()\n" << 1 << 3
+                                      << "return <p>\n{/*   hi */}\n</p>\n// f()\n";
+        QTest::newRow("past JSON") << "a.html" << "<script type=\"importmap\">\n{}\n</script>\n<p>\n" << 1 << 3
+                                   << "<script type=\"importmap\">\n{}\n</script>\n<!-- <p> -->\n";
     }
 
     void leavesVeryLongLinesUncolored()
@@ -2581,10 +2808,18 @@ private slots:
                  QString(".kkk..sss..cccc"));
         QCOMPARE(Highlighter::tokens("toml", {"[server]", "msg = \"\"\"", "# not a comment", "\"\"\""}),
                  QString("wwwwwwww\nkkk...sss\nsssssssssssssss\nsss"));
+        // TOML's ''' has no escapes, its """ does.
+        QCOMPARE(Highlighter::tokens("toml", {"a = '''\\''' # b", "a = \"\"\"\\\"\"\" # b"}),
+                 QString("k...sssssss.ccc\nk...sssssssssss"));
+        QCOMPARE(Highlighter::tokens("markdown", {"---", "a: |", "  ...", "...", "a: `b`"}),
+                 QString("ccc\nk..w\nsssss\nccc\n...sss"));
         QCOMPARE(Highlighter::tokens("yaml", {"- name: x#y # z", "  on: true"}),
-                 QString("..kkkk......ccc\n..xx..xxxx"));
+                 QString("..kkkk......ccc\n..kk..xxxx"));
         QCOMPARE(Highlighter::tokens("conf", {"general {", "    gaps_in = 5 # px", "}"}),
                  QString("wwwwwww..\n....kkkkkkk...n.cccc\n."));
+        // A color is a value, not a comment: Kitty's, then Ghostty's.
+        QCOMPARE(Highlighter::tokens("conf", {"background #1a1b26", "palette = 0=#1a1b26 # black", "#1a1b26"}),
+                 QString("...........nnnnnnn\nkkkkkkk...n.nnnnnnn.ccccccc\nccccccc"));
         QCOMPARE(Highlighter::tokens("css", {"@define-color fg #ffcead; /* c */"}),
                  QString("wwwwwwwwwwwww....nnnnnnn..ccccccc"));
         // Non-ASCII after # isn't a hex digit, and high-level Lua comments
